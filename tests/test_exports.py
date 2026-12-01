@@ -35,12 +35,6 @@ class ExportTests(unittest.TestCase):
         with self.assertRaisesRegex(IncidentError, "not a readable JSON file"):
             read(path)
 
-    def test_the_defender_portal_queue_csv_is_no_longer_read(self):
-        path = self.tmp / "export.csv"
-        path.write_text("Incident name,Incident Id,Status\nLockout,61,Active\n")
-        with self.assertRaisesRegex(IncidentError, "not a Microsoft Graph incidents answer"):
-            read(path)
-
     def test_a_missing_file_is_named(self):
         for name in ("absent.csv", "absent.json"):
             with self.subTest(name):

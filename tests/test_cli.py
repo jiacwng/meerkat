@@ -225,7 +225,7 @@ class CliTests(unittest.TestCase):
             self._run("queue", str(write_csv(self.tmp / f"{day}.csv", rows)))
         return [meta["run"] for meta in json.loads(self._run("runs", "--json")[1])]
 
-    def test_queue_lists_the_open_incidents_of_every_run(self):
+    def test_queue_lists_the_open_incidents_of_every_run_and_of_an_incoming_file(self):
         first, _, _ = self._three_runs()
         self.assertEqual(self._queue_ids(), ["c1", "b1", "b2", "a1", "a2"])
         out = self._run("queue")[1]
@@ -241,9 +241,6 @@ class CliTests(unittest.TestCase):
                       self._run("queue", "--run", first)[1])
         report = json.loads(self._run("queue", "--run", first, "--json")[1])
         self.assertEqual((report["run"], report["open"]), (first, 2))
-
-    def test_queue_lists_incoming_and_earlier_incidents(self):
-        self._three_runs()
         fourth = write_csv(self.tmp / "d.csv", [plain_row("d1", "5", time="2024-06-04T00:00:00Z")])
         self.assertEqual(self._queue_ids(str(fourth)), ["d1", "c1", "b1", "b2", "a1", "a2"])
         report = json.loads(self._run("queue", "--json")[1])
