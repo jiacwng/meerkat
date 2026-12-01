@@ -404,8 +404,9 @@ def _details(args: argparse.Namespace) -> None:
     red = {CLASSIFICATIONS[0]: "red"}
     if record["classification_history"]:
         print("\nHISTORY")
-        _print_table(("classified", "classification", "comment"),
-                     [(past["time"], past["classification"], past["comment"])
+        _print_table(("when", "source", "classification", "comment"),
+                     [(past["time"], past["source"] if past["kind"] == "file" else "you",
+                       past["classification"], past["comment"])
                       for past in record["classification_history"]], set(),
                      [red.get(past["classification"], "")
                       for past in record["classification_history"]])

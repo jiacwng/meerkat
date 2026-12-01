@@ -105,6 +105,17 @@ def load_history(runs_dir: Path) -> pd.DataFrame:
                        IncidentUrl=rows["IncidentId"].map(links).fillna("").astype(str))
 
 
+def file_verdicts(runs_dir: Path, incident_id: str) -> list[dict]:
+    found = []
+    for meta in list_runs(runs_dir):
+        rows = _read_run(runs_dir, meta["run"])
+        grade = rows.loc[rows["IncidentId"] == incident_id, "IncidentGrade"]
+        if not grade.empty and grade.iloc[0] in CLASSIFICATIONS:
+            found.append({"time": meta["created"], "kind": "file", "source": meta["file"],
+                          "classification": grade.iloc[0], "comment": ""})
+    return found
+
+
 def read_settings(runs_dir: Path) -> dict:
     settings_file = runs_dir / SETTINGS_FILE
     if not settings_file.exists():
