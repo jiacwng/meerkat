@@ -142,6 +142,24 @@ class WebTests(unittest.TestCase):
         self.assertEqual(self._request("GET", "/api/other")[0], 404)
         self.assertEqual(self._queue_ids(), ["201", "202", "200"])
 
+    def test_undo_withdraws_the_last_classification_of_each_incident_it_names(self):
+        several = {"incidents": ["201", "202"], "classification": "FalsePositive"}
+        status, _, body = self._request("POST", "/api/classify", several)
+        self.assertEqual(json.loads(body)["incidents"], ["201", "202"])
+        self.assertEqual(self._queue_ids(), ["200"])
+        status, _, body = self._request("POST", "/api/undo", {"incidents": ["201", "202", "201"]})
+        self.assertEqual((status, json.loads(body)), (200, {"undone": 2}))
+        self.assertEqual(self._queue_ids(), ["201", "202", "200"])
+        record = json.loads(self._request("GET", "/api/incident?id=201")[2])
+        self.assertEqual([past["classification"] for past in record["classification_history"]],
+                         ["FalsePositive", "Withdrawn"])
+        for wrong in ({"incidents": []}, {"incidents": "201"}, {"incidents": [7]}, {}, "not json"):
+            with self.subTest(wrong=wrong):
+                self.assertEqual(self._request("POST", "/api/undo", wrong)[0], 400)
+        nothing = {"incidents": ["201", "999"]}
+        self.assertEqual(self._request("POST", "/api/undo", nothing)[0], 404)
+        self.assertEqual(self._queue_ids(), ["201", "202", "200"])
+
     def test_a_budget_typed_in_the_page_is_saved_and_splits_the_queue(self):
         status, _, body = self._request("POST", "/api/budget", {"budget": 2})
         self.assertEqual((status, json.loads(body)), (200, {"budget": 2}))

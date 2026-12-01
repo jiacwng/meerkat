@@ -19,6 +19,8 @@
   the classification history shown beside each score.
 - `details` lists the verdicts of loaded files with your classifications,
   oldest first, with a source column.
+- The page offers Undo after a classification; the history keeps the
+  withdrawn click.
 - The queue lists as many rows as the reading budget. A random sample of the
   rest gives a 95% interval for the true positives left unread.
 - `examples/incidents.csv`, one organisation of GUIDE.

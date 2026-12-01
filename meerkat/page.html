@@ -578,23 +578,46 @@ async function classify(classification) {
   const at = state.shown.findIndex(row => row.IncidentId === state.picked);
   const next = several ? null
     : id === state.picked ? state.shown[at + 1] || state.shown[at - 1] : state.shown[at];
+  let answer;
   try {
     const whole = document.getElementById("whole");
-    await call("/api/classify", { incidents: several ? [...state.checked] : [id], classification,
-                                  group: !several && whole !== null && whole.checked,
-                                  comment: document.getElementById("comment").value });
+    answer = await call("/api/classify", { incidents: several ? [...state.checked] : [id],
+                                           classification, comment: document.getElementById("comment").value,
+                                           group: !several && whole !== null && whole.checked });
   } catch (error) { say(error.message); return; }
+  let settled = false, wanted = null;
+  const undo = el("button", "Undo", "link");
+  undo.addEventListener("click", () => {
+    undo.disabled = true;
+    withdraw(answer.incidents, several ? null : id);
+  });
   if (several) {
-    say(`${state.checked.size} incidents: ${words(classification)}`);
+    say(`${state.checked.size} incidents: ${words(classification)} `, undo);
     state.checked.clear();
     state.bulk = false;
   } else {
     const reopen = el("button", `${id}: ${words(classification)}`, "link");
-    reopen.addEventListener("click", () => { state.closed = false; show(id); });
-    say(reopen);
+    reopen.addEventListener("click", () => {
+      state.closed = false;
+      if (settled) show(id);
+      else wanted = id;
+    });
+    say(reopen, " ", undo);
   }
   state.viewing = null;
   try { await load(next ? next.IncidentId : null); }
+  catch (error) { say(error.message); }
+  settled = true;
+  if (wanted !== null) show(wanted);
+}
+
+async function withdraw(incidents, id) {
+  try { await call("/api/undo", { incidents }); }
+  catch (error) { say(error.message); return; }
+  say(incidents.length === 1 ? `${incidents[0]}: undone` : `${incidents.length} incidents: undone`);
+  state.viewing = null;
+  state.closed = id === null;
+  try { await load(id); }
   catch (error) { say(error.message); }
 }
 

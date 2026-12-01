@@ -69,7 +69,7 @@ def change_setting(runs_dir: Path, name: str, value: float | None,
 def placed(runs_dir: Path, scores: pd.DataFrame,
            chosen: dict) -> tuple[pd.DataFrame, list[dict]]:
     samples = store.read_samples(runs_dir)
-    recorded = store.read_classifications(runs_dir)
+    recorded = store.standing_classifications(runs_dir)
     lead = groups.leads(scores, budget.drawn_ids(samples))
     return budget.place(scores, recorded, chosen["budget"], samples, lead), samples
 
@@ -190,7 +190,7 @@ def classify(runs_dir: Path, scores: pd.DataFrame, classifications: list[tuple[s
     for incident_id, _ in classifications:
         if incident_id not in found.index:
             raise store.StoreError(f"no incident {incident_id!r} in {runs_dir}")
-    recorded = store.read_classifications(runs_dir)
+    recorded = store.standing_classifications(runs_dir)
     first = recorded.drop_duplicates("IncidentId").set_index("IncidentId")
 
     true_positives = []
@@ -202,6 +202,18 @@ def classify(runs_dir: Path, scores: pd.DataFrame, classifications: list[tuple[s
         if given == budget.TRUE_POSITIVE:
             true_positives.append(placement)
     return true_positives
+
+
+def withdraw(runs_dir: Path, incident_ids: list[str]) -> None:
+    standing = store.standing_classifications(runs_dir)
+    latest = standing.drop_duplicates("IncidentId", keep="last").set_index("IncidentId")
+    for incident_id in incident_ids:
+        if incident_id not in latest.index:
+            raise store.StoreError(f"no classification of {incident_id!r} to undo")
+    for incident_id in incident_ids:
+        click = latest.loc[incident_id]
+        store.append_classification(runs_dir, incident_id, store.WITHDRAWN, "",
+                                    float(click["score"]), click["placement"])
 
 
 def with_group(runs_dir: Path, scores: pd.DataFrame, incident_id: str) -> list[str]:

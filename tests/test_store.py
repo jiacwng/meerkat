@@ -63,6 +63,20 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(self._classification_of("102"), "TruePositive")
         self.assertEqual(self._classification_of("103"), "FalsePositive")
 
+    def test_a_withdrawn_click_gives_back_what_stood_before_it(self):
+        store.save_run(self.runs_dir, self.incidents, "a.csv", "defender")
+        for incident_id, given in (("200", "TruePositive"), ("200", "FalsePositive"),
+                                   ("103", "TruePositive"), ("201", "BenignPositive")):
+            store.append_classification(self.runs_dir, incident_id, given, "", 0.5, "to read")
+        for incident_id in ("200", "103", "201"):
+            store.append_classification(self.runs_dir, incident_id, store.WITHDRAWN, "", 0.5,
+                                        "to read")
+        self.assertEqual(self._classification_of("200"), "TruePositive")
+        self.assertEqual(self._classification_of("103"), "FalsePositive")
+        self.assertEqual(self._classification_of("201"), "")
+        store.append_classification(self.runs_dir, "200", store.WITHDRAWN, "", 0.5, "to read")
+        self.assertEqual(self._classification_of("200"), "")
+
     def test_comments_with_commas_quotes_and_newlines_survive(self):
         store.save_run(self.runs_dir, self.incidents, "a.csv", "defender")
         store.append_classification(self.runs_dir, "200", "TruePositive", 'a, "b"\nc', 0.5, "to read")
