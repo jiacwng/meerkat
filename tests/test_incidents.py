@@ -76,38 +76,26 @@ class ReadIncidentsTests(unittest.TestCase):
         incidents = read_file(write_csv(self.path, rows))
         self.assertEqual(incidents.loc[0, "Timestamp"], "2024-06-05T12:00:00Z")
 
-    def test_missing_file(self):
-        with self.assertRaisesRegex(IncidentError, "no such file"):
-            read_file(self.tmp / "absent.csv")
-
-    def test_directory_instead_of_file(self):
-        with self.assertRaisesRegex(IncidentError, "not a readable CSV"):
-            read_file(self.tmp)
-
-    def test_empty_file(self):
-        self.path.write_text("")
-        with self.assertRaisesRegex(IncidentError, "not a readable CSV"):
-            read_file(self.path)
-
-    def test_binary_file(self):
-        self.path.write_bytes(bytes(range(256)) * 50)
-        with self.assertRaises(IncidentError):
-            read_file(self.path)
-
-    def test_header_without_rows(self):
-        with self.assertRaisesRegex(IncidentError, "no incident rows"):
-            read_file(write_csv(self.path, rows=()))
-
-    def test_two_organisations(self):
-        rows = (self._row(), self._row(OrgId="2", IncidentId="300"))
-        with self.assertRaisesRegex(IncidentError, "2 organisations"):
-            read_file(write_csv(self.path, rows))
-
-    def test_blank_required_value(self):
+    def test_a_file_that_cannot_be_read_is_refused_with_its_reason(self):
+        empty = self.tmp / "empty.csv"
+        empty.write_text("")
+        binary = self.tmp / "binary.csv"
+        binary.write_bytes(bytes(range(256)) * 50)
+        two_organisations = (self._row(), self._row(OrgId="2", IncidentId="300"))
+        refusals = [
+            (self.tmp / "absent.csv", "no such file"),
+            (self.tmp, "not a readable CSV"),
+            (empty, "not a readable CSV"),
+            (binary, ""),
+            (write_csv(self.tmp / "header_only.csv", rows=()), "no incident rows"),
+            (write_csv(self.tmp / "two_organisations.csv", two_organisations), "2 organisations"),
+        ]
         for name in ("IncidentId", "Timestamp", "DetectorId"):
-            with self.subTest(name), self.assertRaisesRegex(
-                    IncidentError, f"1 rows have no {name}"):
-                read_file(write_csv(self.path, (self._row(**{name: " "}),)))
+            blank = write_csv(self.tmp / f"blank_{name}.csv", (self._row(**{name: " "}),))
+            refusals.append((blank, f"1 rows have no {name}"))
+        for path, refusal in refusals:
+            with self.subTest(path.name), self.assertRaisesRegex(IncidentError, refusal):
+                read_file(path)
 
     def test_severity_comes_from_the_earliest_row(self):
         header = ("IncidentId", "Timestamp", "DetectorId", "Severity")

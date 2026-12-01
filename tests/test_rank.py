@@ -93,9 +93,8 @@ class ShippedWeightsTests(unittest.TestCase):
     def test_the_weights_file_has_one_value_per_input(self):
         weights = load_weights()
         self.assertEqual(weights["inputs"], list(features.INPUTS))
-        self.assertEqual(len(weights["inputs"]), 7)
         for name in ("mean", "scale", "coefficients"):
-            self.assertEqual(len(weights[name]), 7)
+            self.assertEqual(len(weights[name]), len(features.INPUTS))
         self.assertTrue(0 < weights["prior"] < 1)
         self.assertEqual(set(weights["provenance"]),
                          {"dataset", "incidents", "organisations", "time_cut", "date"})
