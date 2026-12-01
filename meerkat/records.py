@@ -159,9 +159,21 @@ def incident(runs_dir: Path, scores: pd.DataFrame, incident_id: str,
     record["members"] = [other for other in together["IncidentId"] if other != incident_id]
     recorded = store.read_classifications(runs_dir)
     recorded = recorded[recorded["IncidentId"] == incident_id]
-    record["classification_history"] = recorded[["time", "classification",
-                                                 "comment"]].to_dict("records")
+    clicks = recorded[["time", "classification", "comment"]].assign(kind="click", source="")
+    record["classification_history"] = _timeline(store.file_verdicts(runs_dir, incident_id)
+                                                 + clicks.to_dict("records"))
     return record
+
+
+def _timeline(entries: list[dict]) -> list[dict]:
+    # a click in the same instant as a file verdict wins, so it sorts after it; every file
+    # carries the verdict again, so a file entry equal to the entry before it is dropped
+    timeline = []
+    for entry in sorted(entries, key=lambda past: (past["time"], past["kind"] == "click")):
+        repeated = bool(timeline) and timeline[-1]["classification"] == entry["classification"]
+        if not (entry["kind"] == "file" and repeated):
+            timeline.append(entry)
+    return timeline
 
 
 def _entity(column: str, value: str, similar: list[dict]) -> dict:

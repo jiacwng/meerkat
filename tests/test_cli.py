@@ -106,7 +106,28 @@ class CliTests(unittest.TestCase):
                          "  classified   g1 g2\n")
         self.assertEqual(self._queue_ids(), ["s0", "s1", "s2"])
         self.assertRegex(self._run("details", "g2")[1],
-                         r"\nHISTORY\nCLASSIFIED\s+CLASSIFICATION\s+COMMENT\n\S+\s+TruePositive\n")
+                         r"\nHISTORY\nWHEN\s+SOURCE\s+CLASSIFICATION\s+COMMENT\n\S+\s+you\s+TruePositive\n")
+
+    def test_details_history_merges_file_verdicts_and_classifications_oldest_first(self):
+        def load(name: str, classification: str) -> None:
+            rows = [plain_row("x", "5", classification), plain_row(f"open-{name}", "5")]
+            self._run("queue", str(write_csv(self.tmp / name, rows)))
+
+        load("a.csv", "TruePositive")
+        self._run("classify", "x", "fp", "--comment", "checked")
+        load("b.csv", "TruePositive")
+        load("c.csv", "TruePositive")
+        record = json.loads(self._run("details", "x", "--json")[1])
+        self.assertEqual([(past["kind"], past["source"], past["classification"], past["comment"])
+                          for past in record["classification_history"]],
+                         [("file", "a.csv", "TruePositive", ""),
+                          ("click", "", "FalsePositive", "checked"),
+                          ("file", "b.csv", "TruePositive", "")])
+        self.assertEqual(record["IncidentGrade"], "TruePositive")
+        self.assertRegex(self._run("details", "x")[1],
+                         r"\nHISTORY\nWHEN\s+SOURCE\s+CLASSIFICATION\s+COMMENT\n"
+                         r"\S+\s+a\.csv\s+TruePositive\s*\n\S+\s+you\s+FalsePositive\s+checked\n"
+                         r"\S+\s+b\.csv\s+TruePositive\s*\n")
 
     def test_a_group_row_shows_its_latest_time_and_classify_names_what_it_left_and_replaced(self):
         rows = [("1", "g1", "ag1", "2024-06-10T00:00:00Z", "5", "Title", "Category", "", "",

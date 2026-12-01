@@ -554,11 +554,12 @@ async function show(id) {
 
   if (row.classification_history.length) {
     const table = el("table"), head = el("tr"), body = el("tbody");
-    for (const name of ["Classified", "Classification", "Comment"]) head.append(el("th", name));
+    for (const name of ["When", "Source", "Classification", "Comment"]) head.append(el("th", name));
     for (const past of row.classification_history) {
       const line = el("tr");
-      line.append(el("td", clock(past.time)), el("td", words(past.classification)), el("td", past.comment));
-      if (past.classification === state.record.classifications[0]) line.children[1].className = "tp";
+      line.append(el("td", clock(past.time)), el("td", past.kind === "file" ? past.source : "you"),
+                  el("td", words(past.classification)), el("td", past.comment));
+      if (past.classification === state.record.classifications[0]) line.children[2].className = "tp";
       body.append(line);
     }
     table.append(head, body);

@@ -17,6 +17,8 @@
 - `queue`, `classify`, `details`, `budget`, `serve`, `runs` and `config`.
 - The score is a logistic regression on seven inputs, fitted on GUIDE, with
   the classification history shown beside each score.
+- `details` lists the verdicts of loaded files with your classifications,
+  oldest first, with a source column.
 - The queue lists as many rows as the reading budget. A random sample of the
   rest gives a 95% interval for the true positives left unread.
 - `examples/incidents.csv`, one organisation of GUIDE.
