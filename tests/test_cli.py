@@ -106,7 +106,7 @@ class CliTests(unittest.TestCase):
                          "  classified   g1 g2\n")
         self.assertEqual(self._queue_ids(), ["s0", "s1", "s2"])
         self.assertRegex(self._run("details", "g2")[1],
-                         r"\nHISTORY\nCLASSIFIED\s+CLASSIFICATION\s+COMMENT\n\S+\s+TruePositive\n")
+                         r"\nHISTORY\nWHEN\s+SOURCE\s+CLASSIFICATION\s+COMMENT\n\S+\s+you\s+TruePositive\n")
 
     def test_details_history_merges_file_verdicts_and_classifications_oldest_first(self):
         def load(name: str, classification: str) -> None:
