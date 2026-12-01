@@ -74,6 +74,8 @@ class _Handler(BaseHTTPRequestHandler):
             self._json(HTTPStatus.FORBIDDEN, {"error": "missing or wrong token"})
         elif urlsplit(self.path).path == "/api/classify":
             self._classify()
+        elif urlsplit(self.path).path == "/api/undo":
+            self._undo()
         elif urlsplit(self.path).path == "/api/budget":
             self._budget()
         elif urlsplit(self.path).path == "/api/load":
@@ -186,7 +188,25 @@ class _Handler(BaseHTTPRequestHandler):
         classified = list(dict.fromkeys(classified))
         records.classify(runs_dir, scores, [(one, classification) for one in classified],
                          comment)
-        return {"classification": classification, "classified": len(classified)}
+        return {"classification": classification, "classified": len(classified),
+                "incidents": classified}
+
+    def _undo(self) -> None:
+        body = self._read()
+        try:
+            incidents = json.loads(body)["incidents"] if body is not None else None
+        except (ValueError, KeyError, TypeError):
+            incidents = None
+        if (not isinstance(incidents, list) or not incidents
+                or not all(isinstance(incident, str) for incident in incidents)):
+            self._json(HTTPStatus.BAD_REQUEST, {"error": "expected the incidents to undo"})
+            return
+        incidents = list(dict.fromkeys(incidents))
+
+        def undo() -> dict:
+            records.withdraw(self.server.runs_dir, incidents)
+            return {"undone": len(incidents)}
+        self._answer(undo)
 
     def _answer(self, build) -> None:
         try:

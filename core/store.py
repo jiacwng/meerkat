@@ -17,6 +17,7 @@ SAMPLE_FILE = "sample.json"
 CLASSIFICATION_COLUMNS = ("time", "IncidentId", "classification", "comment", "score",
                           "placement")
 TIME_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"
+WITHDRAWN = "Withdrawn"
 
 
 class StoreError(ValueError):
@@ -205,6 +206,19 @@ def read_classifications(runs_dir: Path) -> pd.DataFrame:
         raise StoreError(f"{classifications_file}: unreadable ({error})") from None
 
 
+def standing_classifications(runs_dir: Path) -> pd.DataFrame:
+    # a Withdrawn row cancels the latest standing click of its incident before it
+    classifications = read_classifications(runs_dir)
+    kept: dict[str, list[int]] = {}
+    pairs = zip(classifications["IncidentId"], classifications["classification"], strict=True)
+    for position, (incident_id, classification) in enumerate(pairs):
+        if classification != WITHDRAWN:
+            kept.setdefault(incident_id, []).append(position)
+        elif kept.get(incident_id):
+            kept[incident_id].pop()
+    return classifications.iloc[sorted(position for found in kept.values() for position in found)]
+
+
 def _read_run(runs_dir: Path, run_id: str) -> pd.DataFrame:
     saved = runs_dir / run_id / "incidents.csv"
     try:
@@ -220,7 +234,7 @@ def _read_run(runs_dir: Path, run_id: str) -> pd.DataFrame:
 def _apply_classifications(runs_dir: Path, rows: pd.DataFrame,
                            grades: pd.Series) -> pd.Series:
     # a classification given here holds until a later file gives the incident a verdict
-    classifications = read_classifications(runs_dir)
+    classifications = standing_classifications(runs_dir)
     if classifications.empty:
         return grades
     latest = classifications.drop_duplicates("IncidentId", keep="last").set_index("IncidentId")
