@@ -25,6 +25,12 @@
   rest gives a 95% interval for the true positives left unread.
 - `examples/incidents.csv`, one organisation of GUIDE.
 
+### Fixed
+
+- A CSV file links incidents by host, account, device, object ID and SHA256
+  whatever their case, and a host by its name without the DNS domain, as a
+  Defender file does. Runs saved before load the same way.
+
 ## 1.3.0 - 2026-10-22
 
 ### Breaking

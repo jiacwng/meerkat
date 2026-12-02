@@ -9,7 +9,13 @@ from pathlib import Path
 
 import pandas as pd
 
-from core.incidents import CLASSIFICATIONS, CLOSED, COLUMNS, collapse
+from core.incidents import (
+    CLASSIFICATIONS,
+    CLOSED,
+    COLUMNS,
+    collapse,
+    normalise_entities,
+)
 
 CLASSIFICATIONS_FILE = "classifications.csv"
 SETTINGS_FILE = "settings.json"
@@ -228,7 +234,7 @@ def _read_run(runs_dir: Path, run_id: str) -> pd.DataFrame:
     if list(incidents.columns) != list(COLUMNS):
         raise StoreError(f"{saved}: saved by another version of meerkat, remove "
                          f"{saved.parent} and load its file again")
-    return incidents
+    return normalise_entities(incidents)
 
 
 def _apply_classifications(runs_dir: Path, rows: pd.DataFrame,

@@ -30,6 +30,15 @@ class StoreTests(unittest.TestCase):
         self.assertEqual(meta["incidents_in_file"], 7)
         self.assertTrue(loaded.equals(self.incidents))
 
+    def test_a_run_saved_with_uppercase_entities_loads_lowercased(self):
+        meta = store.save_run(self.runs_dir, self.incidents, "a.csv", "defender")
+        saved = self.runs_dir / meta["run"] / "incidents.csv"
+        saved.write_text(saved.read_text(encoding="utf-8").replace("erin", "ERIN"),
+                         encoding="utf-8")
+        self.assertIn("ERIN", saved.read_text(encoding="utf-8"))
+        history = store.load_history(self.runs_dir).set_index("IncidentId")
+        self.assertEqual(history.loc["200", "AccountName"], "erin")
+
     def test_two_runs_in_one_second_get_distinct_ids(self):
         first = store.save_run(self.runs_dir, self.incidents, "a.csv", "defender")
         second = store.save_run(self.runs_dir, self.incidents.iloc[1:], "b.csv", "defender")
