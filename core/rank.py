@@ -12,7 +12,11 @@ WEIGHTS = Path(__file__).parent / "data" / "weights.json"
 
 
 def load_weights() -> dict:
-    return json.loads(WEIGHTS.read_text())
+    weights = json.loads(WEIGHTS.read_text())
+    if weights["inputs"] != list(features.INPUTS):
+        raise ValueError(f"{WEIGHTS} was fitted on {weights['inputs']}, meerkat computes "
+                         f"{list(features.INPUTS)}; refit with bench/train.py")
+    return weights
 
 
 def score(incidents: pd.DataFrame) -> pd.DataFrame:
