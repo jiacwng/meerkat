@@ -1,6 +1,8 @@
 # Reads incidents in meerkat's own columns and folds rows in those columns into one row per incident.
 
 import csv
+import ipaddress
+import string
 
 import pandas as pd
 
@@ -10,10 +12,12 @@ LINKS = (
     "DeviceId", "DeviceName", "AccountObjectId", "AccountSid", "AccountUpn",
     "AccountName", "IpAddress", "Sha256", "Url",
 )
+CASE_BLIND = ("DeviceId", "DeviceName", "AccountObjectId", "AccountUpn", "AccountName", "Sha256")
 CLASSIFICATIONS = ("TruePositive", "BenignPositive", "FalsePositive")
 COLUMNS = (*REQUIRED, "IncidentGrade", *DESCRIPTIVE, "MitreTechniques", *LINKS)
 SEPARATOR = "|"
 CLOSED = "closed"
+_LOWER = str.maketrans(string.ascii_uppercase, string.ascii_lowercase)
 
 
 class IncidentError(ValueError):
@@ -103,7 +107,30 @@ def read_classifications(path) -> list[tuple[str, str]]:
     return classifications
 
 
+# entities are compared case blind in ASCII only, and a host by its name without the DNS domain
+def normalise_entities(rows: pd.DataFrame) -> pd.DataFrame:
+    cleaned = {column: [_cell(cell, column) for cell in rows[column]] for column in CASE_BLIND}
+    return rows.assign(**cleaned)
+
+
+def _cell(cell: str, column: str) -> str:
+    values = {_entity(value, column) for value in cell.split(SEPARATOR)}
+    return SEPARATOR.join(sorted(values - {""}))
+
+
+def _entity(value: str, column: str) -> str:
+    value = value.strip().translate(_LOWER)
+    if column != "DeviceName":
+        return value
+    try:
+        ipaddress.ip_address(value)
+    except ValueError:
+        return value.split(".")[0]
+    return value
+
+
 def collapse(rows: pd.DataFrame) -> pd.DataFrame:
+    rows = normalise_entities(rows)
     # an incident takes its time, rule, title and category from its earliest row
     classifications = rows["IncidentGrade"].replace("", pd.NA).groupby(rows["IncidentId"]).last()
     rows = rows.sort_values("Timestamp", kind="stable")

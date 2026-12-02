@@ -4,8 +4,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from core import features
 from core.features import compute
-from core.incidents import COLUMNS, SEPARATOR, IncidentError
+from core.incidents import CASE_BLIND, COLUMNS, SEPARATOR, IncidentError
 from tests.fixtures import HEADER, ROWS, read_file, write_csv
 
 
@@ -175,6 +176,34 @@ class ReadIncidentsTests(unittest.TestCase):
                 self._row(IncidentId="301", OrgId=" "))
         incidents = read_file(write_csv(self.path, rows))
         self.assertEqual(sorted(incidents["IncidentId"]), ["200", "300", "301"])
+
+    def test_entities_link_across_ascii_case_and_dns_domain(self):
+        header = ("IncidentId", "Timestamp", "DetectorId", "IncidentGrade", *CASE_BLIND,
+                  "AccountSid", "Url")
+        earlier = ("1", "2024-06-01T08:00:00Z", "7", "TruePositive", "4A1B", "HOST01.Contoso.com",
+                   "E1F2-AB", "Alice@Contoso.com", "ALICE", "0FF6E8C4", "S-1-5-21-7",
+                   "https://Ex.com/A")
+        later = ("2", "2024-06-02T08:00:00Z", "7", "", "4a1b", "host01", "e1f2-ab",
+                 "alice@contoso.com", "alice", "0ff6e8c4", "S-1-5-21-7", "https://Ex.com/A")
+        incidents = read_file(write_csv(self.path, (earlier, later), header))
+        self.assertEqual(features.similar_to(incidents, "2")["IncidentId"].tolist(), ["1"])
+        incidents = incidents.set_index("IncidentId")
+        for column in header[4:]:
+            with self.subTest(column):
+                self.assertEqual(incidents.loc["1", column], incidents.loc["2", column])
+        self.assertEqual(incidents.loc["1", ["DeviceName", "AccountSid", "Url"]].tolist(),
+                         ["host01", "S-1-5-21-7", "https://Ex.com/A"])
+
+    def test_a_device_name_that_is_an_ip_address_keeps_its_dots_and_case_is_ascii_only(self):
+        header = ("IncidentId", "Timestamp", "DetectorId", "DeviceName", "AccountName")
+        rows = (("1", "2024-06-01T08:00:00Z", "7", "10.0.0.5", "KIOSK"),
+                ("2", "2024-06-01T08:00:00Z", "7", "FE80::1", "KIOSK"),
+                ("2", "2024-06-01T09:00:00Z", "7", "fe80::1", "kiosk"))
+        incidents = read_file(write_csv(self.path, rows, header)).set_index("IncidentId")
+        self.assertEqual(incidents.loc["1", ["DeviceName", "AccountName"]].tolist(),
+                         ["10.0.0.5", "Kiosk"])
+        self.assertEqual(incidents.loc["2", ["DeviceName", "AccountName"]].tolist(),
+                         ["fe80::1", "kiosk"])
 
     def test_many_rows(self):
         rows = [self._row(IncidentId=str(n % 20_000), AlertId=str(n),

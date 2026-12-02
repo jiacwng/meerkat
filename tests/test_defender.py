@@ -191,6 +191,12 @@ class DefenderTests(unittest.TestCase):
                 column, value = shared.split(" ")
                 self.assertEqual(table.loc["2", column], value)
 
+    def test_a_device_dns_name_that_is_an_ip_address_keeps_its_dots(self):
+        evidence = {"@odata.type": "#microsoft.graph.security.deviceEvidence",
+                    "deviceDnsName": "10.0.0.5"}
+        row = self._read(graph_incident("1", alerts=[graph_alert(evidence=[evidence])])).loc["1"]
+        self.assertEqual(row["DeviceName"], "10.0.0.5")
+
     def test_an_alert_without_a_detector_id_still_brings_its_evidence(self):
         unnamed = graph_alert(None, "2024-06-01T07:30:00Z", evidence=[
             {"@odata.type": "#microsoft.graph.security.ipEvidence", "ipAddress": "10.0.0.9"}])

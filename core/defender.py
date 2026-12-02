@@ -139,18 +139,17 @@ def _texts(found: dict, key: str) -> list[str]:
     return [value.strip() for value in values if value.strip()]
 
 
-# a host and an account are compared case blind, and a host by its name without the DNS domain
 def _entities(found: dict) -> dict[str, str]:
     match found.get("@odata.type"):
         case "#microsoft.graph.security.deviceEvidence":
-            host = _text(found, "hostName") or _text(found, "deviceDnsName").split(".")[0]
-            return {"DeviceId": _text(found, "mdeDeviceId"), "DeviceName": host.lower()}
+            host = _text(found, "hostName") or _text(found, "deviceDnsName")
+            return {"DeviceId": _text(found, "mdeDeviceId"), "DeviceName": host}
         case "#microsoft.graph.security.userEvidence":
             account = found.get("userAccount") or {}
             return {"AccountObjectId": _text(account, "azureAdUserId"),
                     "AccountSid": _text(account, "userSid"),
-                    "AccountUpn": _text(account, "userPrincipalName").lower(),
-                    "AccountName": _text(account, "accountName").lower()}
+                    "AccountUpn": _text(account, "userPrincipalName"),
+                    "AccountName": _text(account, "accountName")}
         case "#microsoft.graph.security.ipEvidence":
             return {"IpAddress": _text(found, "ipAddress")}
         case "#microsoft.graph.security.fileEvidence":
