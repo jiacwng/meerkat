@@ -36,6 +36,13 @@ class ScoreTests(unittest.TestCase):
         self.assertAlmostEqual(scored.loc["200", "score"], _logistic(4 * 2.5 / 7 - 2))
         self.assertAlmostEqual(scored.loc["202", "score"], 0.5)
 
+    def test_weights_fitted_on_other_inputs_are_refused(self):
+        for inputs in (list(reversed(features.INPUTS)), list(features.INPUTS[:-1])):
+            with self.subTest(inputs=inputs):
+                use_weights(self, dict(WEIGHTS, inputs=inputs))
+                with self.assertRaisesRegex(ValueError, "refit with bench/train.py"):
+                    score(self.incidents)
+
     def test_inputs_are_standardised_before_the_coefficients(self):
         weights = dict(WEIGHTS, mean=[0.5] * 7, scale=[2.0] * 7,
                        coefficients=[1.0, -1.0, 0.5, 0.25, 2.0, 1.0, -0.5],
